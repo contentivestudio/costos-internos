@@ -93,6 +93,9 @@ select option{background:#141821;color:var(--ink)}
 .period b{min-width:120px;text-align:center;font-weight:600;font-size:14px;text-transform:capitalize}
 #view{flex:1;overflow:auto;padding:12px 22px 60px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
 .grid{display:grid;gap:14px}
+.grid>*{min-width:0}
+.card .list,.card .tw{min-width:0}
+.row .t b,.row .t small{white-space:normal}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
