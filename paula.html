@@ -639,7 +639,7 @@
       <div class="pin-dot" id="pin0"></div>
       <div class="pin-dot" id="pin1"></div>
       <div class="pin-dot" id="pin2"></div>
-      <div class="pin-dot" id="pin3"></div>
+      <div class="pin-dot" id="pin3"></div><div class="pin-dot" id="pin4"></div><div class="pin-dot" id="pin5"></div>
     </div>
     <div id="pinError" class="pin-error"></div>
     <div class="pin-pad">
@@ -704,7 +704,8 @@
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 // ⚠️ Reemplazá esta URL con la que te dé Apps Script al deployar (mismo patrón que daniela/victoria/pedro/orianna)
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyb5ZE9wlK4CqM4nLWLwSKYp-RWVqqAy7y1mODWw-JYb5RPoOG8pov9LZjh-o9SfS0j/exec';
-const CORRECT_PIN = '0711';
+let CORRECT_PIN = ''; // se completa cuando el servidor confirma el PIN
+const PIN_LARGO = 6;
 
 // ─── ESTRUCTURA: 4 BLOQUES ──────────────────────────────────────────────────
 const SECTIONS = [
@@ -897,10 +898,10 @@ let openSections = new Set(SECTIONS.map(s => s.id));
 
 // ─── PIN AUTH ─────────────────────────────────────────────────────────────────
 function pinPress(digit) {
-  if (pinBuffer.length >= 4) return;
+  if (pinBuffer.length >= PIN_LARGO) return;
   pinBuffer += digit;
   updatePinDots();
-  if (pinBuffer.length === 4) setTimeout(checkPin, 120);
+  if (pinBuffer.length === PIN_LARGO) setTimeout(checkPin, 120);
 }
 
 function pinDelete() {
@@ -911,15 +912,24 @@ function pinDelete() {
 }
 
 function updatePinDots() {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < PIN_LARGO; i++) {
     const dot = document.getElementById('pin' + i);
     dot.classList.toggle('filled', i < pinBuffer.length);
     dot.classList.remove('error');
   }
 }
 
-function checkPin() {
-  if (pinBuffer === CORRECT_PIN) {
+// El PIN no está en la página: lo confirma el servidor y recién ahí se guarda en memoria (se borra al salir o recargar)
+async function checkPin() {
+  const p = pinBuffer; let ok = false, err = '';
+  try { const r = await fetch(`${SCRIPT_URL}?pin=${encodeURIComponent(p)}`); const j = await r.json(); ok = !!j.ok; err = j.error || ''; }
+  catch (e) { err = 'Sin conexión. Probá de nuevo.'; }
+  if (ok) CORRECT_PIN = p;
+  pinResultado(ok);
+  if (!ok && /intentos|conexión/i.test(err)) setTimeout(() => { const el = document.getElementById('pinError'); if (el) el.textContent = err; }, 30);
+}
+function pinResultado(ok) {
+  if (ok) {
     showApp();
   } else {
     document.querySelectorAll('.pin-dot').forEach(d => {
@@ -937,6 +947,7 @@ function checkPin() {
 }
 
 function handleLogout() {
+  CORRECT_PIN = '';
   pinBuffer = '';
   prices = {};
   driveLoadedOk = false;
